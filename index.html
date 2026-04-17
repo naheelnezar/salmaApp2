@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="لعبة تعليمية تفاعلية لتعلم البناء الضوئي والتنفس الخلوي - إعداد الطالبة نهيل">
+    <meta property="og:title" content="تطبيق سلمى للبناء الضوئي 🌱">
+    <meta property="og:description" content="ساعدي النبتة على النمو من خلال جمع الموارد وتحويل السكر لطاقة!">
+    <meta property="og:image" content="https://em-content.zobj.net/source/apple/354/herb_1f33f.png">
+    
+    <title>تطبيق سلمى للبناء الضوئي</title>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #4facfe;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            transition: 1s;
+            overflow: hidden; /* يمنع التمرير لضمان ظهور كل شيء */
+            touch-action: manipulation; /* يحسن سرعة اللمس على الجوال */
+        }
+        .night-mode { background: #1e3c72 !important; color: white; }
+
+        #dashboard {
+            width: 90%;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 5px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            margin-top: 10px;
+            box-sizing: border-box;
+        }
+        .bar-outer { width: 70px; height: 12px; background: rgba(255,255,255,0.3); border-radius: 10px; margin-top: 5px; }
+        .bar-inner { height: 100%; width: 0%; border-radius: 10px; transition: 0.3s; }
+        .label { font-size: 14px; font-weight: bold; text-align: center; }
+
+        #formula-box {
+            background: rgba(0,0,0,0.7);
+            color: #fab1a0;
+            padding: 12px;
+            margin: 10px;
+            border-radius: 10px;
+            font-size: 14px;
+            text-align: center;
+            width: 85%;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-area {
+            flex-grow: 1; /* يأخذ المساحة المتبقية */
+            width: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #plant { font-size: 100px; transition: 0.4s; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        .resource {
+            position: absolute;
+            font-size: 35px;
+            cursor: pointer;
+            z-index: 10;
+            animation: fall 3s linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(60vh); opacity: 0; }
+        }
+
+        #time-btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 50px;
+            border: none;
+            background: #2d3436;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 30px; /* يرفع الزر عن حافة الجوال */
+            box-shadow: 0 5px #000;
+            z-index: 100;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #time-btn:active { transform: translateY(3px); box-shadow: 0 2px #000; }
+
+        #win-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 2000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="win-screen">
+    <h1 style="font-size: 40px;">🎉 مبروك! 🎉</h1>
+    <p style="font-size: 20px;">لقد نجحتِ ونمت النبتة بطريقة جميلة!</p>
+    <button onclick="location.reload()" style="padding:15px 30px; font-size: 18px; border-radius: 10px; background: #2ecc71; color: white; border: none;">العب مرة أخرى</button>
+</div>
+
+<div id="dashboard">
+    <div>
+        <div class="label">مخزون السكر</div>
+        <div class="bar-outer"><div id="sugar-bar" class="bar-inner" style="background:#f1c40f;"></div></div>
+    </div>
+    <div>
+        <div class="label">مستوى النمو</div>
+        <div class="bar-outer"><div id="growth-bar" class="bar-inner" style="background:#2ecc71;"></div></div>
+    </div>
+</div>
+
+<div id="formula-box" id="formula">6CO₂ + 6H₂O + الضوء ⮕ سكر + أكسجين</div>
+
+<div id="game-area">
+    <div id="plant" onclick="interact()">🌱</div>
+</div>
+
+<button id="time-btn" onclick="toggle()">تحويل لوضع الليل 🌙</button>
+
+<script>
+    let sugar = 0, growth = 0, isNight = false;
+
+    function toggle() {
+        isNight = !isNight;
+        document.body.classList.toggle('night-mode');
+        const btn = document.getElementById('time-btn');
+        const formula = document.getElementById('formula-box');
+        if(isNight) {
+            btn.innerText = "تحويل لوضع النهار ☀️";
+            formula.innerText = "سكر + أكسجين ⮕ طاقة + 6CO₂ + 6H₂O";
+        } else {
+            btn.innerText = "تحويل لوضع الليل 🌙";
+            formula.innerText = "6CO₂ + 6H₂O + الضوء ⮕ سكر + أكسجين";
+        }
+    }
+
+    function spawn() {
+        if(isNight || growth >= 100) return;
+        const res = document.createElement('div');
+        res.className = 'resource';
+        res.innerText = ['☀️', '💧', '☁️'][Math.floor(Math.random()*3)];
+        res.style.left = Math.random()*80 + 10 + "%";
+        res.style.top = "10%";
+        document.getElementById('game-area').appendChild(res);
+        
+        res.onclick = (e) => { 
+            e.stopPropagation();
+            sugar = Math.min(100, sugar+10); 
+            update(); 
+            res.remove(); 
+        };
+        setTimeout(() => { if(res) res.remove(); }, 3000);
+    }
+
+    function interact() {
+        if(isNight && sugar >= 10) {
+            sugar -= 10; growth += 10; update();
+            if(growth >= 100) {
+                document.getElementById('win-screen').style.display = 'flex';
+            }
+        }
+    }
+
+    function update() {
+        document.getElementById('sugar-bar').style.width = sugar + "%";
+        document.getElementById('growth-bar').style.width = growth + "%";
+        const p = document.getElementById('plant');
+        if(growth > 30) p.innerText = "🌿";
+        if(growth > 70) p.innerText = "🌳";
+        p.style.transform = `scale(${1 + growth/100})`;
+    }
+
+    setInterval(spawn, 1500); // زيادة سرعة ظهور الموارد قليلاً للمتعة
+</script>
+</body>
+</html>
